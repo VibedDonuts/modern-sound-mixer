@@ -1,0 +1,348 @@
+/* Theme-native styling for Modern Sound Mixer v2.0 (compatible with Mint-Y / Mint-L light & dark) */
+
+.msm-popup {
+    padding: 4px 0;
+}
+
+.msm-panel-mic-icon {
+    margin-left: 4px;
+    icon-size: 14px;
+}
+
+.msm-header {
+    padding: 4px 12px 6px 12px;
+    spacing: 2px;
+}
+
+.msm-title {
+    font-weight: bold;
+    font-size: 1.05em;
+}
+
+.msm-subtitle {
+    font-size: 0.85em;
+    opacity: 0.7;
+}
+
+.msm-section-title {
+    font-size: 0.8em;
+    font-weight: bold;
+    opacity: 0.65;
+    padding: 4px 12px 2px 12px;
+}
+
+.msm-master-row {
+    padding: 2px 8px;
+    spacing: 8px;
+}
+
+.msm-mic-section {
+    padding-top: 2px;
+}
+
+.msm-master-row .slider,
+.msm-app-row .slider {
+    min-width: 11em;
+    height: 18px;
+}
+
+.msm-mute-button {
+    border-radius: 99px;
+    padding: 4px;
+    min-width: 24px;
+    min-height: 24px;
+    background-color: transparent;
+    border: 1px solid transparent;
+    transition-duration: 120ms;
+}
+
+.msm-mute-button:hover {
+    background-color: rgba(128, 128, 128, 0.2);
+}
+
+.msm-mute-button:active {
+    background-color: rgba(128, 128, 128, 0.32);
+}
+
+.msm-mute-button:checked {
+    opacity: 0.65;
+}
+
+.msm-mute-button:insensitive {
+    opacity: 0.4;
+}
+
+.msm-percent-label {
+    min-width: 3.4em;
+    text-align: right;
+    font-size: 0.9em;
+    opacity: 0.9;
+}
+
+.msm-peak-bar {
+    height: 3px;
+    margin: 0 2px;
+}
+
+.msm-device-toggle {
+    margin: 2px 8px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background-color: rgba(128, 128, 128, 0.08);
+    border: 1px solid rgba(128, 128, 128, 0.14);
+    spacing: 8px;
+    transition-duration: 120ms;
+}
+
+.msm-device-toggle:hover {
+    background-color: rgba(128, 128, 128, 0.18);
+}
+
+.msm-device-toggle:insensitive {
+    opacity: 0.45;
+}
+
+.msm-device-toggle-label {
+    font-size: 0.9em;
+}
+
+.msm-device-list {
+    padding: 2px 8px 4px 8px;
+    spacing: 2px;
+}
+
+.msm-device-item {
+    padding: 5px 8px;
+    border-radius: 6px;
+    spacing: 8px;
+    background-color: transparent;
+    transition-duration: 100ms;
+}
+
+.msm-device-item:hover {
+    background-color: rgba(128, 128, 128, 0.18);
+}
+
+.msm-device-item:active {
+    background-color: rgba(128, 128, 128, 0.14);
+    font-weight: bold;
+}
+
+.msm-device-item-label {
+    font-size: 0.9em;
+}
+
+.msm-device-item-origin {
+    font-size: 0.8em;
+    opacity: 0.65;
+}
+
+/* Nested Bluetooth / card profiles (inside expanded output list) */
+.msm-profile-list {
+    margin: 1px 4px 4px 20px;
+    padding: 3px 6px;
+    border-left: 2px solid rgba(128, 128, 128, 0.25);
+    spacing: 2px;
+}
+
+.msm-profile-header {
+    font-size: 0.75em;
+    font-weight: bold;
+    opacity: 0.6;
+    padding: 1px 4px;
+}
+
+.msm-profile-item {
+    padding: 3px 6px;
+    border-radius: 5px;
+    background-color: transparent;
+    transition-duration: 100ms;
+}
+
+.msm-profile-item:hover {
+    background-color: rgba(128, 128, 128, 0.16);
+}
+
+.msm-profile-item:active {
+    background-color: rgba(128, 128, 128, 0.12);
+    font-weight: bold;
+}
+
+.msm-profile-label {
+    font-size: 0.82em;
+    opacity: 0.9;
+}
+
+/* Applications mixer */
+.msm-app-scroll {
+    padding: 0;
+}
+
+.msm-app-list {
+    padding: 2px 0;
+    spacing: 2px;
+}
+
+.msm-app-row {
+    padding: 4px 12px;
+    spacing: 4px;
+}
+
+.msm-app-meta {
+    spacing: 6px;
+    margin-bottom: 1px;
+}
+
+.msm-app-control {
+    spacing: 8px;
+}
+
+.msm-app-label {
+    font-size: 0.9em;
+}
+
+.msm-app-icon {
+    icon-size: 16px;
+}
+
+.msm-route-button {
+    border-radius: 6px;
+    padding: 3px 5px;
+    background-color: transparent;
+    border: 1px solid transparent;
+    opacity: 0.72;
+    transition-duration: 100ms;
+}
+
+.msm-route-button:hover {
+    background-color: rgba(128, 128, 128, 0.2);
+    opacity: 1;
+}
+
+.msm-route-list {
+    margin: 2px 0 2px 18px;
+    padding: 3px 4px;
+    border-radius: 6px;
+    background-color: rgba(128, 128, 128, 0.08);
+    border: 1px solid rgba(128, 128, 128, 0.14);
+    spacing: 2px;
+}
+
+.msm-route-item {
+    padding: 4px 6px;
+    border-radius: 5px;
+    spacing: 6px;
+    background-color: transparent;
+    transition-duration: 100ms;
+}
+
+.msm-route-item:hover {
+    background-color: rgba(128, 128, 128, 0.18);
+}
+
+.msm-route-item:active {
+    background-color: rgba(128, 128, 128, 0.12);
+    font-weight: bold;
+}
+
+.msm-route-label {
+    font-size: 0.84em;
+}
+
+.msm-empty-label {
+    opacity: 0.65;
+    font-size: 0.9em;
+    padding: 12px 12px;
+    text-align: center;
+}
+
+/* Adaptive EasyEffects chip */
+.msm-easyeffects-bar {
+    margin: 4px 10px 2px 10px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background-color: rgba(128, 128, 128, 0.08);
+    border: 1px solid rgba(128, 128, 128, 0.14);
+    spacing: 6px;
+}
+
+.msm-easyeffects-label {
+    font-size: 0.84em;
+    font-weight: bold;
+    opacity: 0.85;
+}
+
+.msm-chip-button {
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 0.78em;
+    background-color: rgba(128, 128, 128, 0.14);
+    border: 1px solid rgba(128, 128, 128, 0.22);
+    transition-duration: 100ms;
+}
+
+.msm-chip-button:hover {
+    background-color: rgba(128, 128, 128, 0.26);
+}
+
+.msm-chip-button:active {
+    background-color: rgba(243, 146, 55, 0.28);
+    border: 1px solid rgba(243, 146, 55, 0.52);
+}
+
+/* Compact MPRIS media strip */
+.msm-mpris-strip {
+    padding: 5px 10px;
+    spacing: 8px;
+}
+
+.msm-mpris-art {
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    background-color: rgba(128, 128, 128, 0.12);
+}
+
+.msm-mpris-meta-btn {
+    border-radius: 5px;
+    padding: 2px 4px;
+    background-color: transparent;
+}
+
+.msm-mpris-meta-btn:hover {
+    background-color: rgba(128, 128, 128, 0.14);
+}
+
+.msm-mpris-meta {
+    spacing: 1px;
+}
+
+.msm-mpris-title {
+    font-size: 0.88em;
+    font-weight: bold;
+}
+
+.msm-mpris-artist {
+    font-size: 0.78em;
+    opacity: 0.72;
+}
+
+.msm-mpris-controls {
+    spacing: 1px;
+}
+
+.msm-mpris-nav {
+    padding: 3px 2px;
+    border-radius: 4px;
+    opacity: 0.7;
+    background-color: transparent;
+}
+
+.msm-mpris-nav:hover {
+    opacity: 1;
+    background-color: rgba(128, 128, 128, 0.18);
+}
+
+.msm-footer {
+    padding-top: 2px;
+}

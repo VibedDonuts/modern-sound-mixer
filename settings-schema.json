@@ -1,0 +1,304 @@
+{
+    "layout": {
+        "type": "layout",
+        "pages": ["page-popup-panel", "page-audio", "page-devices", "page-integrations", "page-shortcuts"],
+        "page-popup-panel": {
+            "type": "page",
+            "title": "Popup & Panel",
+            "sections": ["sec-panel", "sec-popup"]
+        },
+        "page-audio": {
+            "type": "page",
+            "title": "Audio",
+            "sections": ["sec-amp", "sec-balance"]
+        },
+        "page-devices": {
+            "type": "page",
+            "title": "Devices",
+            "sections": ["sec-device-rules", "sec-device-filters"]
+        },
+        "page-integrations": {
+            "type": "page",
+            "title": "Integrations",
+            "sections": ["sec-mpris", "sec-easyeffects", "sec-osd"]
+        },
+        "page-shortcuts": {
+            "type": "page",
+            "title": "Shortcuts",
+            "sections": ["sec-shortcuts"]
+        },
+        "sec-panel": {
+            "type": "section",
+            "title": "Panel",
+            "keys": ["showVolumePercent", "showPanelMicIndicator", "scrollStep", "middleClickAction"]
+        },
+        "sec-popup": {
+            "type": "section",
+            "title": "Popup Layout",
+            "keys": ["popupWidth", "maxAppListHeight", "expandDevicesByDefault", "hideSingleDeviceSelector", "showAppIcons", "showInactivePlaceholder", "micVisibility", "showPeakMeters"]
+        },
+        "sec-amp": {
+            "type": "section",
+            "title": "Amplification & Feedback",
+            "keys": ["syncSystemOveramplification", "allowAmplifiedVolume", "allowAppAmplifiedVolume", "magnetic100Snap", "playFeedbackSound"]
+        },
+        "sec-balance": {
+            "type": "section",
+            "title": "Stereo Balance",
+            "keys": ["outputBalance", "resetBalanceBtn"]
+        },
+        "sec-device-rules": {
+            "type": "section",
+            "title": "Device Rules (Hide / Rename / Favorite)",
+            "keys": ["deviceOverrides", "detectDevicesBtn"]
+        },
+        "sec-device-filters": {
+            "type": "section",
+            "title": "Virtual Filters",
+            "keys": ["hideEasyEffectsVirtualDevices"]
+        },
+        "sec-mpris": {
+            "type": "section",
+            "title": "Media Controls (MPRIS)",
+            "keys": ["showMprisControls", "showMprisAlbumArt"]
+        },
+        "sec-easyeffects": {
+            "type": "section",
+            "title": "EasyEffects",
+            "keys": ["showEasyEffectsControl"]
+        },
+        "sec-osd": {
+            "type": "section",
+            "title": "On-Screen Display (OSD)",
+            "keys": ["showOsdOnDeviceSwitch", "showOsdOnHotkey", "showOsdOnPanelScroll"]
+        },
+        "sec-shortcuts": {
+            "type": "section",
+            "title": "Optional Keyboard Shortcuts",
+            "keys": ["keyOpen", "keyMute", "keyVolumeUp", "keyVolumeDown", "keyCycleOutput", "keyMuteMic", "keyCycleInput"]
+        }
+    },
+    "showVolumePercent": {
+        "type": "switch",
+        "default": false,
+        "description": "Show volume percentage on panel"
+    },
+    "showPanelMicIndicator": {
+        "type": "switch",
+        "default": true,
+        "description": "Show microphone icon on panel while recording"
+    },
+    "scrollStep": {
+        "type": "spinbutton",
+        "default": 5,
+        "min": 1,
+        "max": 15,
+        "step": 1,
+        "units": "%",
+        "description": "Scroll wheel volume step"
+    },
+    "middleClickAction": {
+        "type": "combobox",
+        "default": "mute_output",
+        "options": {
+            "Mute / Unmute Output": "mute_output",
+            "Mute / Unmute Microphone": "mute_mic",
+            "Open Sound Settings": "settings",
+            "Do Nothing": "none"
+        },
+        "description": "Middle-click action"
+    },
+    "popupWidth": {
+        "type": "spinbutton",
+        "default": 340,
+        "min": 280,
+        "max": 520,
+        "step": 10,
+        "units": "px",
+        "description": "Popup width"
+    },
+    "maxAppListHeight": {
+        "type": "spinbutton",
+        "default": 280,
+        "min": 140,
+        "max": 520,
+        "step": 20,
+        "units": "px",
+        "description": "Max application list height"
+    },
+    "expandDevicesByDefault": {
+        "type": "switch",
+        "default": false,
+        "description": "Expand output device list when opened"
+    },
+    "hideSingleDeviceSelector": {
+        "type": "switch",
+        "default": false,
+        "description": "Hide output selector when only one device is available",
+        "tooltip": "Remains visible if the single device exposes switchable profiles (e.g., Bluetooth headsets)."
+    },
+    "showAppIcons": {
+        "type": "switch",
+        "default": true,
+        "description": "Show application icons"
+    },
+    "showInactivePlaceholder": {
+        "type": "switch",
+        "default": true,
+        "description": "Show message when no apps are playing audio"
+    },
+    "micVisibility": {
+        "type": "combobox",
+        "default": "auto",
+        "options": {
+            "Auto (only while recording)": "auto",
+            "Always show": "always",
+            "Never show": "never"
+        },
+        "description": "Microphone slider visibility in popup"
+    },
+    "showPeakMeters": {
+        "type": "switch",
+        "default": false,
+        "description": "Show live VU peak meters (opt-in)",
+        "tooltip": "Monitors are created only while the popup is open and destroyed immediately when closed."
+    },
+    "syncSystemOveramplification": {
+        "type": "switch",
+        "default": true,
+        "description": "Follow Cinnamon 'Allow amplified volume' setting"
+    },
+    "allowAmplifiedVolume": {
+        "type": "switch",
+        "default": false,
+        "description": "Allow master volume above 100% (up to 150%)",
+        "dependency": "!syncSystemOveramplification",
+        "tooltip": "Applies only when 'Follow Cinnamon Allow amplified volume setting' is disabled."
+    },
+    "allowAppAmplifiedVolume": {
+        "type": "switch",
+        "default": false,
+        "description": "Allow per-app volume above 100% (up to 150%)",
+        "tooltip": "Opt-in boost for quiet browser tabs or videos without raising master volume."
+    },
+    "magnetic100Snap": {
+        "type": "switch",
+        "default": true,
+        "description": "Snap slider gently to 100%"
+    },
+    "playFeedbackSound": {
+        "type": "switch",
+        "default": false,
+        "description": "Play feedback sound on scroll / drag end"
+    },
+    "outputBalance": {
+        "type": "scale",
+        "default": 0,
+        "min": -100,
+        "max": 100,
+        "step": 5,
+        "description": "Left / Right stereo balance",
+        "tooltip": "-100 is full Left, 0 is Center, +100 is full Right."
+    },
+    "resetBalanceBtn": {
+        "type": "button",
+        "description": "Reset balance to center",
+        "callback": "onResetBalance"
+    },
+    "deviceOverrides": {
+        "type": "list",
+        "columns": [
+            {"id": "deviceKey", "title": "Device Key", "type": "string"},
+            {"id": "kind", "title": "Type", "type": "string"},
+            {"id": "alias", "title": "Alias", "type": "string", "default": ""},
+            {"id": "hidden", "title": "Hidden", "type": "boolean", "default": false},
+            {"id": "favorite", "title": "Favorite", "type": "boolean", "default": false}
+        ],
+        "default": [],
+        "tooltip": "Rename devices with a friendly alias, hide unused HDMI/virtual outputs, or mark favorites for Cycle output/input shortcuts."
+    },
+    "detectDevicesBtn": {
+        "type": "button",
+        "description": "Detect connected devices",
+        "callback": "onDetectDevices",
+        "tooltip": "Add currently connected audio outputs and inputs without overwriting existing aliases or flags."
+    },
+    "hideEasyEffectsVirtualDevices": {
+        "type": "switch",
+        "default": true,
+        "description": "Hide EasyEffects virtual sink/source from device lists"
+    },
+    "showMprisControls": {
+        "type": "switch",
+        "default": true,
+        "description": "Show compact MPRIS media controls when a player is active"
+    },
+    "showMprisAlbumArt": {
+        "type": "switch",
+        "default": true,
+        "description": "Show album artwork in media controls",
+        "dependency": "showMprisControls"
+    },
+    "showEasyEffectsControl": {
+        "type": "switch",
+        "default": true,
+        "description": "Show discreet EasyEffects bypass/preset chip while running"
+    },
+    "showOsdOnDeviceSwitch": {
+        "type": "switch",
+        "default": true,
+        "description": "Show OSD when switching output or input device"
+    },
+    "showOsdOnHotkey": {
+        "type": "switch",
+        "default": true,
+        "description": "Show OSD for applet keyboard shortcuts"
+    },
+    "showOsdOnPanelScroll": {
+        "type": "switch",
+        "default": false,
+        "description": "Show OSD when scrolling on the panel icon"
+    },
+    "keyOpen": {
+        "type": "keybinding",
+        "default": "",
+        "description": "Show mixer popup",
+        "tooltip": "Optional shortcut to open the Modern Sound Mixer menu (empty disables it)."
+    },
+    "keyMute": {
+        "type": "keybinding",
+        "default": "",
+        "description": "Toggle mute output",
+        "tooltip": "Optional shortcut to mute or unmute the active output device."
+    },
+    "keyVolumeUp": {
+        "type": "keybinding",
+        "default": "",
+        "description": "Increase volume",
+        "tooltip": "Optional shortcut to increase master volume by the configured scroll step."
+    },
+    "keyVolumeDown": {
+        "type": "keybinding",
+        "default": "",
+        "description": "Decrease volume",
+        "tooltip": "Optional shortcut to decrease master volume by the configured scroll step."
+    },
+    "keyCycleOutput": {
+        "type": "keybinding",
+        "default": "",
+        "description": "Cycle output device",
+        "tooltip": "Cycles among favorite output devices (if 2+ are marked), otherwise all visible outputs."
+    },
+    "keyMuteMic": {
+        "type": "keybinding",
+        "default": "",
+        "description": "Toggle mute microphone",
+        "tooltip": "Optional shortcut to mute or unmute the active input microphone."
+    },
+    "keyCycleInput": {
+        "type": "keybinding",
+        "default": "",
+        "description": "Cycle input device",
+        "tooltip": "Cycles among favorite input devices (if 2+ are marked), otherwise all visible inputs."
+    }
+}

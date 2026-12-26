@@ -1,0 +1,137 @@
+# Translation template for modern-sound-mixer@atomicdonuts
+msgid ""
+msgstr ""
+"Project-Id-Version: modern-sound-mixer@atomicdonuts 2.0.0\n"
+"POT-Creation-Date: 2026-12-25 11:00+0100\n"
+"PO-Revision-Date: 2026-12-25 11:00+0100\n"
+"Last-Translator: atomicdonuts\n"
+"Language-Team: none\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Sound"
+msgstr ""
+
+msgid "Connecting to audio…"
+msgstr ""
+
+msgid "Reconnecting to audio…"
+msgstr ""
+
+msgid "No output device"
+msgstr ""
+
+msgid "Output device"
+msgstr ""
+
+msgid "Audio Output"
+msgstr ""
+
+msgid "Output"
+msgstr ""
+
+msgid "Profile"
+msgstr ""
+
+msgid "Audio unavailable"
+msgstr ""
+
+msgid "Mute / Unmute"
+msgstr ""
+
+msgid "Mute output"
+msgstr ""
+
+msgid "Unmute output"
+msgstr ""
+
+msgid "Mute / Unmute microphone"
+msgstr ""
+
+msgid "Mute microphone"
+msgstr ""
+
+msgid "Unmute microphone"
+msgstr ""
+
+msgid "Mute"
+msgstr ""
+
+msgid "Unmute"
+msgstr ""
+
+msgid "Switch microphone"
+msgstr ""
+
+msgid "Microphone"
+msgstr ""
+
+msgid "Microphone muted"
+msgstr ""
+
+msgid "Microphone active"
+msgstr ""
+
+msgid "Muted"
+msgstr ""
+
+msgid "Volume"
+msgstr ""
+
+msgid "Applications"
+msgstr ""
+
+msgid "Unknown Application"
+msgstr ""
+
+msgid "No apps playing audio"
+msgstr ""
+
+msgid "Route to output device"
+msgstr ""
+
+msgid "Bypass"
+msgstr ""
+
+msgid "Bypassed"
+msgstr ""
+
+msgid "Presets ▾"
+msgstr ""
+
+msgid "Media Player"
+msgstr ""
+
+msgid "Previous track"
+msgstr ""
+
+msgid "Play / Pause"
+msgstr ""
+
+msgid "Next track"
+msgstr ""
+
+msgid "Previous player"
+msgstr ""
+
+msgid "Next player"
+msgstr ""
+
+msgid "Sound Settings"
+msgstr ""
+
+msgid "Open PipeWire Volume Control"
+msgstr ""
+
+msgid "Open PulseAudio Volume Control"
+msgstr ""
+
+msgid "Modern Sound Mixer"
+msgstr ""
+
+msgid "Modern Sound Mixer — Reconnecting to audio…"
+msgstr ""
+
+msgid "Modern Sound Mixer — Audio unavailable"
+msgstr ""

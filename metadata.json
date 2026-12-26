@@ -1,0 +1,9 @@
+{
+    "uuid": "modern-sound-mixer@atomicdonuts",
+    "name": "Modern Sound Mixer",
+    "description": "Compact per-app PipeWire/PulseAudio volume mixer, output/input switcher, routing, MPRIS, and EasyEffects integration",
+    "version": "2.0.0",
+    "icon": "xsi-audio-volume-high-symbolic",
+    "cinnamon-version": ["6.0", "6.2", "6.4", "6.6", "6.8"],
+    "max-instances": 1
+}
