@@ -2,6 +2,9 @@
 
 A compact, adaptive Cinnamon applet providing a master volume control, quick output/input switching, Bluetooth profile switching, per-application volume and routing, MPRIS media controls, EasyEffects integration, and native OSD feedback on PipeWire or PulseAudio.
 
+> [!WARNING]
+> **Vibecoded project:** This applet was written entirely with AI. Please read [About & AI Transparency](#about--ai-transparency) below for details on testing, maintenance, and contributions.
+
 ## Features (v2.0)
 
 ### Adaptive Popup (Clean by Default)
@@ -84,6 +87,8 @@ This applet uses the unique UUID `modern-sound-mixer@atomicdonuts` and never ove
   ```
 - **Audio unavailable / reconnecting**: if PipeWire restarts, the applet shows a reconnecting status and retries automatically with exponential backoff (`1, 2, 4, 8, 16, 30` seconds).
 
-## AI Transparency
+## About & AI Transparency
 
-This applet is a "vibecoded" project built primarily with AI and maintained under [`VibedDonuts`](https://github.com/VibedDonuts).
+This applet was developed entirely with AI ("vibecoded") and is maintained under [`VibedDonuts`](https://github.com/VibedDonuts). It started because I couldn't find similar applets that worked properly on Linux Mint 27. After tailoring it to my own needs, since I had the chance, I also added several other features that the community had been requesting in similar projects.
+
+I have personally tested the features I use day to day, though some of the extra options may not have been tested 100%. If you run into any bugs or want to fork the project to improve or rewrite things properly, you are more than welcome, and feel free to open an issue to let me know. I likely won't keep this repository actively updated on a regular basis, unless I decide to add something else I want for myself or come across a bug that needs fixing.
