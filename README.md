@@ -36,9 +36,22 @@ A compact, adaptive Cinnamon applet providing a master volume control, quick out
 
 If any optional system package is missing, install it with `nala` (for example, `sudo nala install gettext`).
 
+## Repository Structure
+
+This repository follows the standard Cinnamon Spices layout:
+
+```text
+modern-sound-mixer/
+├── files/modern-sound-mixer@atomicdonuts/   # Runtime applet files
+├── po/                                      # Translations (gettext .pot / .po)
+├── tests/                                   # Headless unit tests (cjs/gjs)
+├── .github/                                 # Issue/PR templates & CI workflow
+└── install.sh                               # Safe installer, reloader & uninstaller
+```
+
 ## Installation & Removal
 
-`install.sh` only manages `~/.local/share/cinnamon/applets/modern-sound-mixer@atomicdonuts` and its compiled locale files under `~/.local/share/locale/*/LC_MESSAGES/modern-sound-mixer@atomicdonuts.mo`. It never modifies `org.cinnamon enabled-applets` or any other applet.
+`install.sh` installs from `files/modern-sound-mixer@atomicdonuts/` and only manages `${XDG_DATA_HOME:-~/.local/share}/cinnamon/applets/modern-sound-mixer@atomicdonuts` and its compiled locale files under `${XDG_DATA_HOME:-~/.local/share}/locale/*/LC_MESSAGES/modern-sound-mixer@atomicdonuts.mo`. It never modifies `org.cinnamon enabled-applets` or any other applet.
 
 ```bash
 git clone https://github.com/VibedDonuts/modern-sound-mixer.git

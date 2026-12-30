@@ -962,8 +962,13 @@ var AppStreamRow = class AppStreamRow {
         this._outputDevices = Array.isArray(callbacks && callbacks.outputDevices)
             ? callbacks.outputDevices
             : [];
+        this._routingAvailable = callbacks && callbacks.routingAvailable !== undefined
+            ? Boolean(callbacks.routingAvailable)
+            : true;
         this._currentOutputId = entry.currentOutputId || null;
+        this._sortName = (entry.displayName || '').toLowerCase();
         this._routeExpanded = false;
+        this._lastRouteSignature = '';
         this._destroyed = false;
 
         this.actor = new St.BoxLayout({
@@ -1013,7 +1018,7 @@ var AppStreamRow = class AppStreamRow {
         });
         this._lastRouteTip = _('Route to output device');
         this._routeTooltip = new Tooltips.Tooltip(this._routeButton, this._lastRouteTip);
-        this._routeButton.visible = this._outputDevices.length > 1;
+        this._routeButton.visible = this._routingAvailable && this._outputDevices.length > 1;
 
         this._metaRow.add_child(this._appIcon);
         this._metaRow.add_child(this._nameLabel);
@@ -1087,11 +1092,11 @@ var AppStreamRow = class AppStreamRow {
         });
 
         this._signals.connect(this._routeButton, 'clicked', () => {
-            if (this._destroyed || this._outputDevices.length < 2)
+            if (this._destroyed || !this._routingAvailable || this._outputDevices.length < 2)
                 return;
             this._routeExpanded = !this._routeExpanded;
             if (this._routeExpanded)
-                this._rebuildRouteList();
+                this._rebuildRouteList(false);
             this._routeListBox.visible = this._routeExpanded;
         });
 
@@ -1149,19 +1154,34 @@ var AppStreamRow = class AppStreamRow {
             this._slider.actor.queue_repaint();
     }
 
-    setOutputDevices(devices) {
+    setOutputDevices(devices, routingAvailable) {
         if (this._destroyed)
             return;
         this._outputDevices = Array.isArray(devices) ? devices : [];
-        let showRoute = this._outputDevices.length > 1;
+        if (routingAvailable !== undefined)
+            this._routingAvailable = Boolean(routingAvailable);
+        let showRoute = this._routingAvailable && this._outputDevices.length > 1;
         this._routeButton.visible = showRoute;
         if (!showRoute) {
             this._routeExpanded = false;
             this._routeListBox.visible = false;
         } else if (this._routeExpanded) {
-            this._rebuildRouteList();
+            this._rebuildRouteList(false);
         }
         this._syncRouteButtonVisual();
+    }
+
+    setRoutingAvailable(available) {
+        this.setOutputDevices(this._outputDevices, available);
+    }
+
+    _computeRouteSignature() {
+        let parts = [String(this._currentOutputId === null || this._currentOutputId === undefined ? '' : this._currentOutputId)];
+        for (let i = 0; i < this._outputDevices.length; i++) {
+            let d = this._outputDevices[i];
+            parts.push(`${d.id}:${d.displayLabel || d.description || ''}:${d.iconName || ''}`);
+        }
+        return parts.join('|');
     }
 
     _syncRouteButtonVisual() {
@@ -1183,7 +1203,11 @@ var AppStreamRow = class AppStreamRow {
         }
     }
 
-    _rebuildRouteList() {
+    _rebuildRouteList(force) {
+        let sig = this._computeRouteSignature();
+        if (!force && sig === this._lastRouteSignature)
+            return;
+        this._lastRouteSignature = sig;
         _disconnectRawPairs(this._routeSignals);
         this._routeListBox.destroy_all_children();
 
@@ -1249,6 +1273,7 @@ var AppStreamRow = class AppStreamRow {
         this._updating = true;
         try {
             let name = entry.displayName || _('Unknown Application');
+            this._sortName = name.toLowerCase();
             this._nameLabel.text = name;
             if (name !== this._lastNameTooltip) {
                 this._lastNameTooltip = name;
@@ -1262,7 +1287,7 @@ var AppStreamRow = class AppStreamRow {
             this._currentOutputId = entry.currentOutputId !== undefined ? entry.currentOutputId : null;
             this._syncRouteButtonVisual();
             if (this._routeExpanded)
-                this._rebuildRouteList();
+                this._rebuildRouteList(false);
 
             let fraction = Number(entry.fraction);
             if (isNaN(fraction))
@@ -1291,6 +1316,7 @@ var AppStreamRow = class AppStreamRow {
         this._destroyed = true;
 
         this._peakBar.destroy();
+        this._lastRouteSignature = '';
         _disconnectRawPairs(this._routeSignals);
         this._signals.disconnectAllSignals();
         _destroyTooltip(this._nameTooltip);
@@ -1320,8 +1346,12 @@ var AppMixerList = class AppMixerList {
         this._showPeakMeters = Boolean(this._callbacks.showPeakMeters);
         this._appMarkPos = Number(this._callbacks.appMarkPos) || 0;
         this._outputDevices = [];
+        this._routingAvailable = this._callbacks.routingAvailable !== undefined
+            ? Boolean(this._callbacks.routingAvailable)
+            : true;
         this._maxHeight = Number(this._callbacks.maxHeight) || 280;
         this._rows = new Map();
+        this._orderedIds = [];
         this._destroyed = false;
 
         this.item = new PopupMenu.PopupMenuSection();
@@ -1406,10 +1436,38 @@ var AppMixerList = class AppMixerList {
             row.setMark(this._appMarkPos);
     }
 
-    setOutputDevices(devices) {
+    setOutputDevices(devices, routingAvailable) {
         this._outputDevices = Array.isArray(devices) ? devices : [];
+        if (routingAvailable !== undefined)
+            this._routingAvailable = Boolean(routingAvailable);
         for (let row of this._rows.values())
-            row.setOutputDevices(this._outputDevices);
+            row.setOutputDevices(this._outputDevices, this._routingAvailable);
+    }
+
+    setRoutingAvailable(available) {
+        this._routingAvailable = Boolean(available);
+        for (let row of this._rows.values())
+            row.setRoutingAvailable(this._routingAvailable);
+    }
+
+    _compareStream(nameA, idA, nameB, idB) {
+        let na = (nameA || '').toLowerCase();
+        let nb = (nameB || '').toLowerCase();
+        if (na < nb) return -1;
+        if (na > nb) return 1;
+        return Number(idA) - Number(idB);
+    }
+
+    _findInsertIndex(sortName, id) {
+        for (let i = 0; i < this._orderedIds.length; i++) {
+            let otherId = this._orderedIds[i];
+            let otherRow = this._rows.get(otherId);
+            if (!otherRow)
+                continue;
+            if (this._compareStream(sortName, id, otherRow._sortName, otherId) < 0)
+                return i;
+        }
+        return this._orderedIds.length;
     }
 
     setPeakLevel(streamId, level) {
@@ -1442,7 +1500,17 @@ var AppMixerList = class AppMixerList {
 
         let existing = this._rows.get(entry.id);
         if (existing) {
+            let prevSortName = existing._sortName;
             existing.update(entry);
+            if (existing._sortName !== prevSortName) {
+                let oldIdx = this._orderedIds.indexOf(entry.id);
+                if (oldIdx !== -1)
+                    this._orderedIds.splice(oldIdx, 1);
+                let newIdx = this._findInsertIndex(existing._sortName, entry.id);
+                this._orderedIds.splice(newIdx, 0, entry.id);
+                if (typeof this._listBox.set_child_at_index === 'function')
+                    this._listBox.set_child_at_index(existing.actor, newIdx);
+            }
             return;
         }
 
@@ -1451,6 +1519,7 @@ var AppMixerList = class AppMixerList {
             showPeakMeters: this._showPeakMeters,
             appMarkPos: this._appMarkPos,
             outputDevices: this._outputDevices,
+            routingAvailable: this._routingAvailable,
             onStreamVolumeChanged: (id, val) => {
                 if (this._callbacks.onStreamVolumeChanged)
                     this._callbacks.onStreamVolumeChanged(id, val);
@@ -1464,8 +1533,13 @@ var AppMixerList = class AppMixerList {
                     this._callbacks.onMoveStream(streamId, deviceId);
             }
         });
+        let insertIdx = this._findInsertIndex(row._sortName, entry.id);
         this._rows.set(entry.id, row);
-        this._listBox.add_child(row.actor);
+        this._orderedIds.splice(insertIdx, 0, entry.id);
+        if (typeof this._listBox.insert_child_at_index === 'function')
+            this._listBox.insert_child_at_index(row.actor, insertIdx);
+        else
+            this._listBox.add_child(row.actor);
         this._syncVisibility();
     }
 
@@ -1478,6 +1552,9 @@ var AppMixerList = class AppMixerList {
             return;
 
         this._rows.delete(streamId);
+        let idx = this._orderedIds.indexOf(streamId);
+        if (idx !== -1)
+            this._orderedIds.splice(idx, 1);
         row.destroy();
         this._syncVisibility();
     }
@@ -1486,6 +1563,7 @@ var AppMixerList = class AppMixerList {
         for (let row of this._rows.values())
             row.destroy();
         this._rows.clear();
+        this._orderedIds = [];
         this._syncVisibility();
     }
 

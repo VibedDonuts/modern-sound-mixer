@@ -196,8 +196,17 @@ class ModernSoundMixerApplet extends Applet.TextIconApplet {
             expandByDefault: this.expandDevicesByDefault,
             hideWhenSingle: this.hideSingleDeviceSelector,
             onSelectDevice: (deviceId) => {
-                if (this._audio)
-                    this._audio.selectOutputDevice(deviceId);
+                if (!this._audio)
+                    return;
+                let target = this._audio.getOutputDevices().find(d => d.id === deviceId) || null;
+                let ok = this._audio.selectOutputDevice(deviceId);
+                if (ok && target && this.showOsdOnDeviceSwitch) {
+                    OsdHelper.showOsd(
+                        target.iconName || 'xsi-audio-speakers-symbolic',
+                        target.displayLabel || target.description,
+                        null
+                    );
+                }
             },
             onSelectProfile: (deviceId, profileId) => {
                 if (this._audio)
@@ -219,8 +228,17 @@ class ModernSoundMixerApplet extends Applet.TextIconApplet {
                     this._audio.toggleMicMute();
             },
             onSelectInput: (deviceId) => {
-                if (this._audio)
-                    this._audio.selectInputDevice(deviceId);
+                if (!this._audio)
+                    return;
+                let target = this._audio.getInputDevices().find(d => d.id === deviceId) || null;
+                let ok = this._audio.selectInputDevice(deviceId);
+                if (ok && target && this.showOsdOnDeviceSwitch) {
+                    OsdHelper.showOsd(
+                        'xsi-audio-input-microphone-symbolic',
+                        target.displayLabel || target.description,
+                        null
+                    );
+                }
             }
         });
         this.menu.addMenuItem(this._micRow.item);
@@ -232,6 +250,7 @@ class ModernSoundMixerApplet extends Applet.TextIconApplet {
             showAppIcons: this.showAppIcons,
             showPlaceholder: this.showInactivePlaceholder,
             showPeakMeters: this.showPeakMeters,
+            routingAvailable: this._audio ? this._audio.isRoutingAvailable() : false,
             maxHeight: Number(this.maxAppListHeight) || 280,
             onStreamVolumeChanged: (id, val) => {
                 if (this._audio)
@@ -314,8 +333,14 @@ class ModernSoundMixerApplet extends Applet.TextIconApplet {
             let master = this._audio.getMasterState();
             this._updateSubtitle(master, stateName);
             this._updatePanel(master, stateName);
-            if (stateName === 'READY')
+            if (stateName === 'READY') {
+                this._appList.setRoutingAvailable(this._audio.isRoutingAvailable());
                 this._syncBalanceFromSink();
+            }
+        });
+
+        this._signals.connect(this._audio, 'balance-changed', () => {
+            this._syncBalanceFromSink();
         });
 
         this._signals.connect(this._audio, 'master-changed', (ctrl, masterState) => {
@@ -340,7 +365,7 @@ class ModernSoundMixerApplet extends Applet.TextIconApplet {
 
         this._signals.connect(this._audio, 'outputs-changed', (ctrl, devices) => {
             this._deviceSelector.update(devices);
-            this._appList.setOutputDevices(devices);
+            this._appList.setOutputDevices(devices, this._audio.isRoutingAvailable());
             this._syncBalanceFromSink();
         });
 
@@ -751,7 +776,7 @@ class ModernSoundMixerApplet extends Applet.TextIconApplet {
             if (!this._audio)
                 return;
             let res = this._audio.selectNextOutputDevice();
-            if (res && res.switched && res.device && this.showOsdOnDeviceSwitch) {
+            if (res && res.switched && res.device && this.showOsdOnHotkey && this.showOsdOnDeviceSwitch) {
                 OsdHelper.showOsd(
                     res.device.iconName || 'xsi-audio-speakers-symbolic',
                     res.device.displayLabel || res.device.description,
@@ -778,7 +803,7 @@ class ModernSoundMixerApplet extends Applet.TextIconApplet {
             if (!this._audio)
                 return;
             let res = this._audio.selectNextInputDevice();
-            if (res && res.switched && res.device && this.showOsdOnDeviceSwitch) {
+            if (res && res.switched && res.device && this.showOsdOnHotkey && this.showOsdOnDeviceSwitch) {
                 OsdHelper.showOsd(
                     'xsi-audio-input-microphone-symbolic',
                     res.device.displayLabel || res.device.description,

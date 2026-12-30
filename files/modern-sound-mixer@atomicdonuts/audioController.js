@@ -86,7 +86,10 @@ function _extractAppIdName(appId) {
     let trimmed = appId.trim();
     if (!trimmed)
         return '';
-    let parts = trimmed.split('.');
+    let parts = trimmed.split('.').filter(Boolean);
+    const genericSuffixes = ['client', 'desktop', 'app'];
+    while (parts.length >= 2 && genericSuffixes.indexOf(parts[parts.length - 1].toLowerCase()) !== -1)
+        parts.pop();
     let last = parts[parts.length - 1] || trimmed;
     last = last.replace(/[_-]+/g, ' ').trim();
     return _capitalize(last);
@@ -220,7 +223,7 @@ var resolveStreamMeta = function(stream) {
     let iconName = 'xsi-audio-x-generic-symbolic';
     let isGenericIcon = true;
 
-    let lowerName = `${rawName} ${displayName}`.toLowerCase();
+    let lowerName = `${rawName} ${displayName} ${rawAppId}`.toLowerCase();
     let matchedOverride = null;
     for (let key in KNOWN_ICON_OVERRIDES) {
         if (Object.prototype.hasOwnProperty.call(KNOWN_ICON_OVERRIDES, key) && lowerName.indexOf(key) !== -1) {
@@ -230,6 +233,7 @@ var resolveStreamMeta = function(stream) {
     }
 
     let firstWord = rawName ? rawName.split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9._-]/g, '') : '';
+    let appIdSlug = rawAppId ? _extractAppIdName(rawAppId).toLowerCase().replace(/\s+/g, '-') : '';
 
     if (matchedOverride && _safeHasIcon(iconTheme, matchedOverride)) {
         iconName = matchedOverride;
@@ -239,6 +243,9 @@ var resolveStreamMeta = function(stream) {
         isGenericIcon = false;
     } else if (rawAppId && _safeHasIcon(iconTheme, rawAppId)) {
         iconName = rawAppId;
+        isGenericIcon = false;
+    } else if (appIdSlug && _safeHasIcon(iconTheme, appIdSlug)) {
+        iconName = appIdSlug;
         isGenericIcon = false;
     } else if (firstWord && _safeHasIcon(iconTheme, firstWord)) {
         iconName = firstWord;
@@ -535,6 +542,16 @@ var AudioController = class AudioController {
         if (this._allowAppAmplified && this._appVolumeMax > this._volumeNorm && this._volumeNorm > 0)
             return this._volumeNorm / this._appVolumeMax;
         return 0;
+    }
+
+    _ensurePactlBin() {
+        if (!this._pactlBin)
+            this._pactlBin = GLib.find_program_in_path('pactl');
+        return this._pactlBin;
+    }
+
+    isRoutingAvailable() {
+        return Boolean(this._ensurePactlBin());
     }
 
     getDefaultSink() {
@@ -872,28 +889,6 @@ var AudioController = class AudioController {
             this._defaultSource.change_is_muted(false);
     }
 
-    stepMicVolume(deltaPercent) {
-        if (!this.isReady() || !this._defaultSource)
-            return;
-        let norm = this._volumeNorm || DEFAULT_VOLUME_NORM;
-        let current = this._defaultSource.is_muted ? 0 : this._defaultSource.volume;
-        let stepUnits = (Number(deltaPercent) / 100) * norm;
-        let next = Math.max(0, Math.min(Math.round(current + stepUnits), norm));
-
-        if (next <= Math.round(MUTE_THRESHOLD * norm)) {
-            this._defaultSource.volume = 0;
-            this._defaultSource.push_volume();
-            if (!this._defaultSource.is_muted)
-                this._defaultSource.change_is_muted(true);
-            return;
-        }
-
-        this._defaultSource.volume = next;
-        this._defaultSource.push_volume();
-        if (deltaPercent > 0 && this._defaultSource.is_muted)
-            this._defaultSource.change_is_muted(false);
-    }
-
     toggleMicMute() {
         if (!this.isReady() || !this._defaultSource)
             return;
@@ -1109,13 +1104,14 @@ var AudioController = class AudioController {
     }
 
     refreshStreamRouting() {
-        if (this._destroyed || !this._pactlBin || this._routingRefreshInFlight)
+        let pactlBin = this._ensurePactlBin();
+        if (this._destroyed || !pactlBin || this._routingRefreshInFlight)
             return;
         this._routingRefreshInFlight = true;
 
         try {
             let proc = Gio.Subprocess.new(
-                [this._pactlBin, '-f', 'json', 'list', 'sink-inputs'],
+                [pactlBin, '-f', 'json', 'list', 'sink-inputs'],
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE
             );
             this._procs.add(proc);
@@ -1144,13 +1140,14 @@ var AudioController = class AudioController {
     }
 
     _refreshStreamRoutingPlainFallback() {
-        if (this._destroyed || !this._pactlBin) {
+        let pactlBin = this._ensurePactlBin();
+        if (this._destroyed || !pactlBin) {
             this._routingRefreshInFlight = false;
             return;
         }
         try {
             let proc = Gio.Subprocess.new(
-                [this._pactlBin, 'list', 'sink-inputs'],
+                [pactlBin, 'list', 'sink-inputs'],
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE
             );
             this._procs.add(proc);
@@ -1182,7 +1179,8 @@ var AudioController = class AudioController {
     }
 
     moveStreamToOutput(streamId, deviceId) {
-        if (this._destroyed || !this._pactlBin || !this.isReady())
+        let pactlBin = this._ensurePactlBin();
+        if (this._destroyed || !pactlBin || !this.isReady())
             return false;
 
         let entry = this._streams.get(streamId);
@@ -1198,7 +1196,7 @@ var AudioController = class AudioController {
 
         try {
             let proc = Gio.Subprocess.new(
-                [this._pactlBin, 'move-sink-input', String(streamIndex), String(sinkIndex)],
+                [pactlBin, 'move-sink-input', String(streamIndex), String(sinkIndex)],
                 Gio.SubprocessFlags.STDERR_SILENCE
             );
             this._procs.add(proc);
@@ -1208,7 +1206,7 @@ var AudioController = class AudioController {
                     return;
                 try {
                     p.wait_finish(res);
-                    if (p.get_successful()) {
+                    if (p.get_successful() && this._streams.get(streamId) === entry && entry.stream) {
                         this._streamSinkIndexMap.set(streamIndex, sinkIndex);
                         this.emit('stream-updated', this._buildStreamSnapshot(entry));
                     }
@@ -1456,12 +1454,11 @@ var AudioController = class AudioController {
         if (this._destroyed || this._reconnectTimerId)
             return;
 
-        if (this._reconnectAttempt >= RECONNECT_BACKOFF_SECONDS.length) {
-            global.logError('modern-sound-mixer: max reconnect attempts reached');
-            return;
+        let idx = Math.min(this._reconnectAttempt, RECONNECT_BACKOFF_SECONDS.length - 1);
+        let delay = RECONNECT_BACKOFF_SECONDS[idx];
+        if (this._reconnectAttempt === RECONNECT_BACKOFF_SECONDS.length) {
+            global.logWarning(`modern-sound-mixer: continuing reconnect retries every ${delay}s`);
         }
-
-        let delay = RECONNECT_BACKOFF_SECONDS[this._reconnectAttempt];
         this._reconnectAttempt += 1;
 
         this._reconnectTimerId = GLib.timeout_add_seconds(
@@ -1512,8 +1509,7 @@ var AudioController = class AudioController {
         } else if (state === Cvc.MixerControlState.FAILED) {
             this._handleFailedState();
         } else if (state === Cvc.MixerControlState.CLOSED) {
-            this._cancelWatchdog();
-            this._setStateName('CLOSED');
+            this._handleFailedState();
         }
     }
 
@@ -1599,12 +1595,30 @@ var AudioController = class AudioController {
             // ignore
         }
 
+        this._clampStreamVolumes();
         this.emit('outputs-changed', this.getOutputDevices());
         this.emit('inputs-changed', this.getInputDevices());
         this.emit('master-changed', this.getMasterState());
         this.emit('mic-changed', this.getMicState());
         this.emit('recording-state-changed', this._recordingStreams.size > 0, this._recordingStreams.size);
         this.refreshStreamRouting();
+    }
+
+    _clampStreamVolumes() {
+        let norm = this._volumeNorm || DEFAULT_VOLUME_NORM;
+        if (!this._allowAmplified && this._defaultSink && this._defaultSink.volume > this._volumeMax) {
+            this._defaultSink.volume = this._volumeMax;
+            this._defaultSink.push_volume();
+        }
+
+        if (!this._allowAppAmplified) {
+            for (let entry of this._streams.values()) {
+                if (entry.stream && entry.stream.volume > norm) {
+                    entry.stream.volume = norm;
+                    entry.stream.push_volume();
+                }
+            }
+        }
     }
 
     _recomputeAmplification(emitChanges) {
@@ -1633,19 +1647,7 @@ var AudioController = class AudioController {
         this._volumeMax = this._allowAmplified ? maxAmp : norm;
         this._appVolumeMax = this._allowAppAmplified ? maxAmp : norm;
 
-        if (!this._allowAmplified && this._defaultSink && this._defaultSink.volume > this._volumeMax) {
-            this._defaultSink.volume = this._volumeMax;
-            this._defaultSink.push_volume();
-        }
-
-        if (!this._allowAppAmplified) {
-            for (let entry of this._streams.values()) {
-                if (entry.stream && entry.stream.volume > norm) {
-                    entry.stream.volume = norm;
-                    entry.stream.push_volume();
-                }
-            }
-        }
+        this._clampStreamVolumes();
 
         if (emitChanges && !this._destroyed) {
             this.emit('amplification-changed', this._allowAmplified, this.getMarkPosition());
@@ -1688,6 +1690,10 @@ var AudioController = class AudioController {
         this._defaultSink = sink;
 
         if (sink) {
+            if (!this._allowAmplified && sink.volume > this._volumeMax) {
+                sink.volume = this._volumeMax;
+                sink.push_volume();
+            }
             let volId = sink.connect('notify::volume', () => {
                 if (!this._destroyed)
                     this.emit('master-changed', this.getMasterState());
@@ -1697,6 +1703,20 @@ var AudioController = class AudioController {
                     this.emit('master-changed', this.getMasterState());
             });
             this._defaultSinkSignalIds.push([sink, volId], [sink, muteId]);
+            try {
+                let cmap = typeof sink.get_channel_map === 'function'
+                    ? sink.get_channel_map()
+                    : sink.channel_map;
+                if (cmap && typeof cmap.connect === 'function') {
+                    let balId = cmap.connect('volume-changed', () => {
+                        if (!this._destroyed)
+                            this.emit('balance-changed', this.getOutputBalance());
+                    });
+                    this._defaultSinkSignalIds.push([cmap, balId]);
+                }
+            } catch (e) {
+                // ignore if channel map signal is unavailable
+            }
         }
 
         if (!this._destroyed)
@@ -2009,6 +2029,11 @@ var AudioController = class AudioController {
         connectProp('notify::icon-name', true);
 
         this._streams.set(id, entry);
+        let norm = this._volumeNorm || DEFAULT_VOLUME_NORM;
+        if (!this._allowAppAmplified && stream.volume > norm) {
+            stream.volume = norm;
+            stream.push_volume();
+        }
         if (this._peakMonitoringActive)
             this._attachPeakMonitor('stream', id, stream);
 

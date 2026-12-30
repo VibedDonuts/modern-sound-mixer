@@ -319,7 +319,7 @@ var MprisController = class MprisController {
         if (ready.length < 2)
             return;
         let idx = ready.findIndex(r => r.owner === this._selectedOwner);
-        let next = (idx + 1) % ready.length;
+        let next = idx < 0 ? 0 : (idx + 1) % ready.length;
         this._selectedOwner = ready[next].owner;
         this._emitState();
     }
@@ -329,7 +329,7 @@ var MprisController = class MprisController {
         if (ready.length < 2)
             return;
         let idx = ready.findIndex(r => r.owner === this._selectedOwner);
-        let prev = (idx - 1 + ready.length) % ready.length;
+        let prev = idx < 0 ? ready.length - 1 : (idx - 1 + ready.length) % ready.length;
         this._selectedOwner = ready[prev].owner;
         this._emitState();
     }

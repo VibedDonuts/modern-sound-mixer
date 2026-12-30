@@ -49,31 +49,30 @@ var EasyEffectsController = class EasyEffectsController {
         ]);
         this._detectInFlight = true;
         try {
-            let dir = Gio.File.new_for_path(flatpakPresetDir);
-            dir.query_info_async(
-                Gio.FILE_ATTRIBUTE_STANDARD_TYPE,
-                Gio.FileQueryInfoFlags.NONE,
-                GLib.PRIORITY_DEFAULT,
-                this._cancellable,
-                (file, res) => {
-                    this._detectInFlight = false;
-                    if (this._destroyed)
-                        return;
-                    try {
-                        let info = file.query_info_finish(res);
-                        if (info && info.get_file_type() === Gio.FileType.DIRECTORY) {
-                            this._cliArgs = [flatpakBin, 'run', EASYEFFECTS_BUS_NAME];
-                            this._presetDir = flatpakPresetDir;
-                            if (this._running) {
-                                this._emitState();
-                                this.refresh();
-                            }
-                        }
-                    } catch (e) {
-                        // Not installed or cancelled
-                    }
-                }
+            let proc = Gio.Subprocess.new(
+                [flatpakBin, 'info', EASYEFFECTS_BUS_NAME],
+                Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE
             );
+            this._procs.add(proc);
+            proc.wait_async(this._cancellable, (p, res) => {
+                this._procs.delete(p);
+                this._detectInFlight = false;
+                if (this._destroyed)
+                    return;
+                try {
+                    p.wait_finish(res);
+                    if (p.get_successful()) {
+                        this._cliArgs = [flatpakBin, 'run', EASYEFFECTS_BUS_NAME];
+                        this._presetDir = flatpakPresetDir;
+                        if (this._running) {
+                            this._emitState();
+                            this.refresh();
+                        }
+                    }
+                } catch (e) {
+                    // Not installed or cancelled
+                }
+            });
         } catch (e) {
             this._detectInFlight = false;
         }
