@@ -379,11 +379,13 @@ var AudioController = class AudioController {
         this._inputs = new Map();
         this._streams = new Map();
         this._recordingStreams = new Map();
+        this._metaWatches = new Map();
 
         this._streamSinkIndexMap = new Map(); // sinkInput.index -> sink.index
         this._routingRefreshInFlight = false;
         this._pactlBin = GLib.find_program_in_path('pactl');
         this._cancellable = new Gio.Cancellable();
+        this._procs = new Set();
 
         this._peakMonitoringActive = false;
         this._peakMonitors = new Map(); // key -> { stream, sigId, lastPeak, lastEmitMs, targetType, targetId }
@@ -429,6 +431,15 @@ var AudioController = class AudioController {
         this._stopAllPeakMonitors();
         this._cancelTimers();
 
+        for (let proc of this._procs) {
+            try {
+                proc.force_exit();
+            } catch (e) {
+                // ignore
+            }
+        }
+        this._procs.clear();
+
         if (this._cancellable) {
             try {
                 this._cancellable.cancel();
@@ -441,6 +452,7 @@ var AudioController = class AudioController {
         this._disconnectSoundSettings();
         this._teardownControl();
 
+        this._clearAllMetaWatches();
         this._outputs.clear();
         this._inputs.clear();
         this._streams.clear();
@@ -1106,18 +1118,23 @@ var AudioController = class AudioController {
                 [this._pactlBin, '-f', 'json', 'list', 'sink-inputs'],
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE
             );
+            this._procs.add(proc);
             proc.communicate_utf8_async(null, this._cancellable, (p, res) => {
-                this._routingRefreshInFlight = false;
-                if (this._destroyed)
+                this._procs.delete(p);
+                if (this._destroyed) {
+                    this._routingRefreshInFlight = false;
                     return;
+                }
                 try {
                     let [, stdout] = p.communicate_utf8_finish(res);
                     if (!p.get_successful()) {
                         this._refreshStreamRoutingPlainFallback();
                         return;
                     }
+                    this._routingRefreshInFlight = false;
                     this._applyRoutingMap(_parsePactlSinkInputRouting(stdout));
                 } catch (e) {
+                    this._routingRefreshInFlight = false;
                     // ignore cancellation
                 }
             });
@@ -1127,14 +1144,19 @@ var AudioController = class AudioController {
     }
 
     _refreshStreamRoutingPlainFallback() {
-        if (this._destroyed || !this._pactlBin)
+        if (this._destroyed || !this._pactlBin) {
+            this._routingRefreshInFlight = false;
             return;
+        }
         try {
             let proc = Gio.Subprocess.new(
                 [this._pactlBin, 'list', 'sink-inputs'],
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE
             );
+            this._procs.add(proc);
             proc.communicate_utf8_async(null, this._cancellable, (p, res) => {
+                this._procs.delete(p);
+                this._routingRefreshInFlight = false;
                 if (this._destroyed)
                     return;
                 try {
@@ -1146,7 +1168,7 @@ var AudioController = class AudioController {
                 }
             });
         } catch (e) {
-            // ignore
+            this._routingRefreshInFlight = false;
         }
     }
 
@@ -1179,7 +1201,9 @@ var AudioController = class AudioController {
                 [this._pactlBin, 'move-sink-input', String(streamIndex), String(sinkIndex)],
                 Gio.SubprocessFlags.STDERR_SILENCE
             );
+            this._procs.add(proc);
             proc.wait_async(this._cancellable, (p, res) => {
+                this._procs.delete(p);
                 if (this._destroyed)
                     return;
                 try {
@@ -1352,6 +1376,7 @@ var AudioController = class AudioController {
         this._disconnectDefaultSink();
         this._disconnectDefaultSource();
         this._clearAllStreams();
+        this._clearAllMetaWatches();
         this._recordingStreams.clear();
         this._outputs.clear();
         this._inputs.clear();
@@ -1498,6 +1523,7 @@ var AudioController = class AudioController {
         this._disconnectDefaultSink();
         this._disconnectDefaultSource();
         this._clearAllStreams();
+        this._clearAllMetaWatches();
         this._recordingStreams.clear();
         this._outputs.clear();
         this._inputs.clear();
@@ -1546,16 +1572,29 @@ var AudioController = class AudioController {
 
         try {
             let sinkInputs = this._control.get_sink_inputs() || [];
-            for (let i = 0; i < sinkInputs.length; i++)
-                this._trackStream(sinkInputs[i]);
+            for (let i = 0; i < sinkInputs.length; i++) {
+                let s = sinkInputs[i];
+                this._trackStream(s);
+                if (s && s.is_virtual !== true && s.is_event_stream !== true) {
+                    let sid = typeof s.get_id === 'function' ? s.get_id() : s.id;
+                    if (!this._streams.has(sid))
+                        this._watchStreamMeta(s, sid);
+                }
+            }
         } catch (e) {
             // ignore
         }
 
         try {
             let sourceOutputs = this._control.get_source_outputs() || [];
-            for (let i = 0; i < sourceOutputs.length; i++)
-                this._trackRecordingStream(sourceOutputs[i]);
+            for (let i = 0; i < sourceOutputs.length; i++) {
+                let s = sourceOutputs[i];
+                this._trackRecordingStream(s);
+                if (s && s.is_virtual !== true && s.is_event_stream !== true) {
+                    let sid = typeof s.get_id === 'function' ? s.get_id() : s.id;
+                    this._watchStreamMeta(s, sid);
+                }
+            }
         } catch (e) {
             // ignore
         }
@@ -1992,7 +2031,62 @@ var AudioController = class AudioController {
         }
     }
 
+    _watchStreamMeta(stream, id) {
+        if (!stream || this._metaWatches.has(id))
+            return;
+        let sigs = [];
+        const props = ['notify::name', 'notify::description', 'notify::application-id'];
+        for (let i = 0; i < props.length; i++) {
+            try {
+                let sigId = stream.connect(props[i], () => this._onStreamMetaChanged(stream, id));
+                sigs.push([stream, sigId]);
+            } catch (e) {
+                // ignore if property is unsupported
+            }
+        }
+        if (sigs.length > 0)
+            this._metaWatches.set(id, sigs);
+    }
+
+    _unwatchStreamMeta(id) {
+        let sigs = this._metaWatches.get(id);
+        if (!sigs)
+            return;
+        for (let i = 0; i < sigs.length; i++) {
+            let [obj, sigId] = sigs[i];
+            try { obj.disconnect(sigId); } catch (e) {}
+        }
+        this._metaWatches.delete(id);
+    }
+
+    _clearAllMetaWatches() {
+        let ids = Array.from(this._metaWatches.keys());
+        for (let i = 0; i < ids.length; i++)
+            this._unwatchStreamMeta(ids[i]);
+    }
+
+    _onStreamMetaChanged(stream, id) {
+        if (this._destroyed || !stream)
+            return;
+        if (stream instanceof Cvc.MixerSinkInput) {
+            if (!this._streams.has(id)) {
+                this._trackStream(stream);
+                if (this._streams.has(id))
+                    this._unwatchStreamMeta(id);
+            }
+        } else if (stream instanceof Cvc.MixerSourceOutput) {
+            let inc = this._shouldIncludeRecordingStream(stream);
+            if (inc && !this._recordingStreams.has(id)) {
+                this._trackRecordingStream(stream);
+            } else if (!inc && this._recordingStreams.delete(id)) {
+                this.emit('recording-state-changed', this._recordingStreams.size > 0, this._recordingStreams.size);
+                this.emit('mic-changed', this.getMicState());
+            }
+        }
+    }
+
     _untrackStream(id, emitSignal) {
+        this._unwatchStreamMeta(id);
         this._detachPeakMonitor('stream', id);
 
         if (this._recordingStreams.delete(id) && emitSignal && !this._destroyed) {
@@ -2035,10 +2129,15 @@ var AudioController = class AudioController {
         if (!stream)
             return;
 
-        if (stream instanceof Cvc.MixerSinkInput)
+        if (stream instanceof Cvc.MixerSinkInput) {
             this._trackStream(stream);
-        else if (stream instanceof Cvc.MixerSourceOutput)
+            if (!this._streams.has(id) && stream.is_virtual !== true && stream.is_event_stream !== true)
+                this._watchStreamMeta(stream, id);
+        } else if (stream instanceof Cvc.MixerSourceOutput) {
             this._trackRecordingStream(stream);
+            if (stream.is_virtual !== true && stream.is_event_stream !== true)
+                this._watchStreamMeta(stream, id);
+        }
     }
 
     _onStreamRemoved(control, id) {

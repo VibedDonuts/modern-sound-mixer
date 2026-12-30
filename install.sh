@@ -4,7 +4,7 @@ set -euo pipefail
 UUID="modern-sound-mixer@atomicdonuts"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd -P)"
 APPLETS_DIR="${HOME}/.local/share/cinnamon/applets"
-LOCALE_DIR="${HOME}/.local/share/locale"
+LOCALE_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/locale"
 TARGET_DIR="${APPLETS_DIR}/${UUID}"
 
 MODE="symlink"

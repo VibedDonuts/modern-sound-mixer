@@ -31,7 +31,7 @@ const HOTKEY_IDS = [
     'cycle-input'
 ];
 
-Gettext.bindtextdomain(UUID, GLib.get_home_dir() + '/.local/share/locale');
+Gettext.bindtextdomain(UUID, GLib.build_filenamev([GLib.get_user_data_dir(), 'locale']));
 
 function _(str) {
     return Gettext.dgettext(UUID, str);
@@ -341,6 +341,7 @@ class ModernSoundMixerApplet extends Applet.TextIconApplet {
         this._signals.connect(this._audio, 'outputs-changed', (ctrl, devices) => {
             this._deviceSelector.update(devices);
             this._appList.setOutputDevices(devices);
+            this._syncBalanceFromSink();
         });
 
         this._signals.connect(this._audio, 'inputs-changed', (ctrl, devices) => {
@@ -442,7 +443,10 @@ class ModernSoundMixerApplet extends Applet.TextIconApplet {
     _onBalanceSettingChanged() {
         if (this._syncingBalanceSetting || !this._audio)
             return;
-        this._audio.setOutputBalance(Number(this.outputBalance) || 0);
+        let target = Number(this.outputBalance) || 0;
+        if (Math.abs(this._audio.getOutputBalance() - target) < 1)
+            return;
+        this._audio.setOutputBalance(target);
     }
 
     _onDeviceSettingsChanged() {

@@ -23,10 +23,15 @@ var EasyEffectsController = class EasyEffectsController {
 
         this._cliArgs = null;
         this._presetDir = null;
+        this._detectInFlight = false;
+        this._procs = new Set();
         this._detectLauncher();
     }
 
     _detectLauncher() {
+        if (this._destroyed || this._cliArgs || this._detectInFlight)
+            return;
+
         let nativeBin = GLib.find_program_in_path('easyeffects');
         let home = GLib.get_home_dir();
         if (nativeBin) {
@@ -36,12 +41,41 @@ var EasyEffectsController = class EasyEffectsController {
         }
 
         let flatpakBin = GLib.find_program_in_path('flatpak');
+        if (!flatpakBin)
+            return;
+
         let flatpakPresetDir = GLib.build_filenamev([
             home, '.var', 'app', EASYEFFECTS_BUS_NAME, 'config', 'easyeffects', 'output'
         ]);
-        if (flatpakBin && GLib.file_test(flatpakPresetDir, GLib.FileTest.IS_DIR)) {
-            this._cliArgs = [flatpakBin, 'run', EASYEFFECTS_BUS_NAME];
-            this._presetDir = flatpakPresetDir;
+        this._detectInFlight = true;
+        try {
+            let dir = Gio.File.new_for_path(flatpakPresetDir);
+            dir.query_info_async(
+                Gio.FILE_ATTRIBUTE_STANDARD_TYPE,
+                Gio.FileQueryInfoFlags.NONE,
+                GLib.PRIORITY_DEFAULT,
+                this._cancellable,
+                (file, res) => {
+                    this._detectInFlight = false;
+                    if (this._destroyed)
+                        return;
+                    try {
+                        let info = file.query_info_finish(res);
+                        if (info && info.get_file_type() === Gio.FileType.DIRECTORY) {
+                            this._cliArgs = [flatpakBin, 'run', EASYEFFECTS_BUS_NAME];
+                            this._presetDir = flatpakPresetDir;
+                            if (this._running) {
+                                this._emitState();
+                                this.refresh();
+                            }
+                        }
+                    } catch (e) {
+                        // Not installed or cancelled
+                    }
+                }
+            );
+        } catch (e) {
+            this._detectInFlight = false;
         }
     }
 
@@ -101,6 +135,15 @@ var EasyEffectsController = class EasyEffectsController {
             return;
         this._destroyed = true;
 
+        for (let proc of this._procs) {
+            try {
+                proc.force_exit();
+            } catch (e) {
+                // ignore
+            }
+        }
+        this._procs.clear();
+
         if (this._cancellable) {
             try {
                 this._cancellable.cancel();
@@ -132,6 +175,27 @@ var EasyEffectsController = class EasyEffectsController {
 
         if (!this._cliArgs)
             this._detectLauncher();
+
+        if (!this._activePreset) {
+            try {
+                let src = Gio.SettingsSchemaSource.get_default();
+                let schema = src && src.lookup(EASYEFFECTS_BUS_NAME, true);
+                if (schema) {
+                    let keys = ['last-used-output-preset', 'last-loaded-output-preset'];
+                    for (let i = 0; i < keys.length; i++) {
+                        if (schema.has_key(keys[i])) {
+                            let gs = new Gio.Settings({ schema_id: EASYEFFECTS_BUS_NAME });
+                            let val = gs.get_string(keys[i]);
+                            if (val)
+                                this._activePreset = val;
+                            break;
+                        }
+                    }
+                }
+            } catch (e) {
+                // ignore missing schema or read errors
+            }
+        }
 
         this._emitState();
         this.refresh();
@@ -224,7 +288,9 @@ var EasyEffectsController = class EasyEffectsController {
                 argv,
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE
             );
+            this._procs.add(proc);
             proc.communicate_utf8_async(null, this._cancellable, (p, res) => {
+                this._procs.delete(p);
                 if (this._destroyed)
                     return;
                 try {
@@ -277,11 +343,17 @@ var EasyEffectsController = class EasyEffectsController {
     loadPreset(name) {
         if (this._destroyed || !this._running || !name)
             return;
+        let prev = this._activePreset;
         this._activePreset = name;
         this._emitState();
         this._runCliAsync(['-l', String(name)], (ok) => {
-            if (this._destroyed || !ok)
+            if (this._destroyed)
                 return;
+            if (!ok) {
+                this._activePreset = prev;
+                this._emitState();
+                return;
+            }
             this._readBypassAsync();
         });
     }

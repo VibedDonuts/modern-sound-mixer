@@ -207,9 +207,10 @@
     },
     "deviceOverrides": {
         "type": "list",
+        "description": "Device rules",
         "columns": [
-            {"id": "deviceKey", "title": "Device Key", "type": "string"},
-            {"id": "kind", "title": "Type", "type": "string"},
+            {"id": "deviceKey", "title": "Device Key", "type": "string", "default": ""},
+            {"id": "kind", "title": "Type", "type": "string", "default": "output", "options": {"Output": "output", "Input": "input"}},
             {"id": "alias", "title": "Alias", "type": "string", "default": ""},
             {"id": "hidden", "title": "Hidden", "type": "boolean", "default": false},
             {"id": "favorite", "title": "Favorite", "type": "boolean", "default": false}
